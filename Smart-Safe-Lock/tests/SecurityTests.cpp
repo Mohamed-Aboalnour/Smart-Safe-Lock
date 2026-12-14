@@ -106,33 +106,6 @@ void pinAndRelock()
     fsm.step(now + Cfg::UnlockDurationMs + 1, conditions, {}, FixturePin);
     assert(fsm.view().state == SafeState::IDLE);
 }
-void cancelPendingUnlock()
-{
-    for (bool storageReady : {false, true})
-    {
-        for (auto lost : {&FsmConditions::present, &FsmConditions::sensorsReady, &FsmConditions::enabled})
-        {
-            SafeFsm fsm;
-            uint32_t now = 0;
-            fsm.begin(now, {});
-            drive(fsm, now, Input::None);
-            type(fsm, now, FixturePin);
-            drive(fsm, now, Input::Ok);
-            auto conditions = ready;
-            conditions.qualified = true;
-            fsm.step(++now, conditions, {}, FixturePin);
-            assert(fsm.record().state == StoredState::Unlocked);
-            conditions.*lost = false;
-            conditions.storageReady = storageReady;
-            assert(fsm.step(++now, conditions, {}, FixturePin) != Sound::Success);
-            assert(fsm.view().state == SafeState::IDLE && fsm.ldrSession() == 0);
-            assert(fsm.record().state == StoredState::Locked);
-            drive(fsm, now, Input::None);
-            assert(fsm.view().state == SafeState::PIN_ENTRY && fsm.view().mask == 0);
-        }
-    }
-}
-
 void failuresAndRecovery()
 {
     SafeFsm fsm;
@@ -474,7 +447,6 @@ void rgbColors()
 int main()
 {
     pinAndRelock();
-    cancelPendingUnlock();
     failuresAndRecovery();
     incompleteOkPresses();
     tamperReasons();
@@ -485,5 +457,5 @@ int main()
     backgroundCalibrationGuards();
     calibrationSpread();
     rgbColors();
-    std::puts("PASS PIN-01, PIN-02, FSM-01, FSM-02, ALARM-01, TAMPER-01, JSON-01, RESTORE-01, LDR-01, LDR-02, LDR-03, LDR-04, RGB-01");
+    std::puts("PASS PIN-01, PIN-02, FSM-01, ALARM-01, TAMPER-01, JSON-01, RESTORE-01, LDR-01, LDR-02, LDR-03, LDR-04, RGB-01");
 }

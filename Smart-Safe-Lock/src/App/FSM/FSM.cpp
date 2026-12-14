@@ -169,13 +169,7 @@ Sound SafeFsm::step(uint32_t now, const FsmConditions &c, InputEvent event, cons
             break;
         case SafeState::PIN_ENTRY:
         case SafeState::AMBIENT_CHECK:
-            // Storage can acknowledge a pending unlock after presence or sensor readiness expires.
-            if (!c.present || !c.enabled || !c.sensorsReady)
-            {
-                security.state = StoredState::Locked;
-                enter(SafeState::IDLE, now);
-            }
-            else if (ui.state == SafeState::AMBIENT_CHECK && security.state == StoredState::Unlocked)
+            if (ui.state == SafeState::AMBIENT_CHECK && security.state == StoredState::Unlocked)
             {
                 if (c.storageReady)
                 {
@@ -184,6 +178,8 @@ Sound SafeFsm::step(uint32_t now, const FsmConditions &c, InputEvent event, cons
                     sound = Sound::Success;
                 }
             }
+            else if (!c.present)
+                enter(SafeState::IDLE, now);
             else if (ui.state == SafeState::PIN_ENTRY)
             {
                 if (now - activity >= Cfg::PinInactivityMs)

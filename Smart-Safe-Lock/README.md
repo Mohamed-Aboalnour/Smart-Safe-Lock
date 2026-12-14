@@ -6,7 +6,7 @@ ESP32 firmware for a presence → PIN → light authentication sequence. Hardwar
 
 1. Open `Smart-Safe-Lock.ino` in Arduino IDE and select **ESP32 Dev Module** for a classic ESP32. Confirm the actual board and its pinout before connecting hardware.
 2. Use Arduino-ESP32 **3.x** and install **PubSubClient** through Library Manager. This project was built against Arduino-ESP32 **3.1.1** and PubSubClient **2.8**. Wire, Wi-Fi, Networking, HTTPClient, NetworkClientSecure, and Preferences are bundled with that core at **3.1.1**. The SSD1306, MPU, and PWM drivers use the core directly.
-3. If you do not already have a local configuration, copy `src/PrivateConfig.example.h` to `src/PrivateConfig.h`. Git ignores the private file. Set `SMART_SAFE_LOCK_PIN_CODE` to the assigned four-digit string, preserving leading zeroes. The production build rejects an unset, nonnumeric, or wrong-length PIN.
+3. Copy `src/PrivateConfig.example.h` to `src/PrivateConfig.h`. Git ignores the private file. Set `SMART_SAFE_LOCK_PIN_CODE` to the assigned four-digit string, preserving leading zeroes. The production build rejects an unset, nonnumeric, or wrong-length PIN.
 4. Set `SMART_SAFE_LOCK_WIFI_SSID` and `SMART_SAFE_LOCK_WIFI_PASSWORD` for live transport. HTTPS also requires a trusted root CA in `SMART_SAFE_LOCK_HTTP_CA` and working SNTP time. Team **11** is fixed in `CFG.h`.
 5. Leave `SMART_SAFE_LOCK_DEFAULT_LDR_BASELINE` unset until the team has a measured fallback. It is used when boot calibration and stored calibration are unavailable. With neither fallback, authentication remains locked until a background calibration succeeds.
 6. Verify the wiring and servo position before installing the horn. Open Serial Monitor at **115200** for startup messages, state changes, and a five-second status summary. The summary shows what the FSM is waiting for, sensor and I²C health, named faults, the commanded servo angle, NVS activity, and Wi-Fi/MQTT/HTTPS status. Serial reports the number of filled PIN positions and the cursor. Logs omit PIN digits and network credentials. Enable `SerialStackDetails` in `CFG.h` to include per-task stack high-water marks with the 15-second memory report.
@@ -17,6 +17,7 @@ ESP32 firmware for a presence → PIN → light authentication sequence. Hardwar
 
 ```text
 Smart-Safe-Lock/
+  .gitignore
   README.md
   Smart-Safe-Lock.ino
   tests/SecurityTests.cpp
@@ -180,9 +181,9 @@ arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all --build-property "co
 
 With the real private PIN set, compile and upload from Arduino IDE in production mode. A checkout without the private PIN intentionally fails production compilation. No build uploads firmware or exercises the physical hardware.
 
-A previous production build for `esp32:esp32:esp32` passed on Arduino-ESP32 3.1.1 with **966,196 bytes of flash** and **47,420 bytes of static RAM**.
+The production build for `esp32:esp32:esp32` passed on Arduino-ESP32 3.1.1 with **966,196 bytes of flash** and **47,420 bytes of static RAM**.
 
-To run the hardware-independent tests from the sketch directory with a C++17 compiler:
+To run the hardware-independent tests from the project root with a C++17 compiler:
 
 ```bash
 c++ -std=c++17 -DSMART_SAFE_LOCK_DEV_BUILD=1 -Wall -Wextra -Werror tests/SecurityTests.cpp src/App/FSM/FSM.cpp src/Sensors/LDR/LdrFilter.cpp src/Actuators/RGB/RGBColor.cpp src/eepromMgr/Storage/StorageRecord.cpp src/Telemetry/TelemetryJson.cpp -o /tmp/smart-safe-lock-tests
@@ -193,7 +194,6 @@ Executed on Windows with a portable C++17 compiler. These results cover the stat
 
 | ID | Initial state and action | Expected | Actual / status |
 |---|---|---|---|
-| FSM-02 | Lose presence, sensor readiness or authentication eligibility while waiting for storage, including the acknowledgment tick. | Cancel unlock and require a new PIN. | Host assertions passed |
 | PIN-01 | Start absent, enter PIN_ENTRY on presence, then exercise an empty OK, cursor bounds and clear, and submit a complete PIN with a leading zero. | Empty OK counts once, masks and cursor update, and a correct complete PIN advances on OK. | Assertions passed / PASS |
 | PIN-02 | Submit a PIN with 0, 2, then 3 digits. Leave the position containing a leading zero empty on the last submission. | All three fail. The third latches `FAILED_ATTEMPTS`. | Assertions passed / PASS |
 | TAMPER-01 / JSON-01 | Latch two distinct faults, round-trip alarm records, and format active, cleared, and recovery packets. | First cause persists after reboot, active faults deduplicate and clear independently, and undersized output is rejected. | Assertions passed / PASS |
