@@ -1,0 +1,15 @@
+# Local credentials (all project folders)
+PrivateConfig.h
+
+# Local builds and firmware may embed credentials.
+build/
+.pio/
+*.bin
+*.elf
+*.hex
+*.map
+*.uf2
+*.exe
+.env
+.env.*
+PrivateConfig.h.*
